@@ -151,7 +151,11 @@ window.GamesEngine = (function () {
       Net.send({ t: 'gm', g: def.id, p: { __hd: 'score', me: mine, hib: hib } });
       renderScoreResult(def);
     } else {
-      var winner = result.winner === 'me' || result.winner === 'them' ? result.winner : 'draw';
+      var w = result.winner;
+      if (w === 'host') w = Net.isHost ? 'me' : 'them';
+      else if (w === 'guest') w = Net.isHost ? 'them' : 'me';
+      else if (w === 'opponent') w = 'them';
+      var winner = (w === 'me' || w === 'them') ? w : 'draw';
       lastResult = { kind: 'turn', winner: winner };
       if (winner !== 'draw' && window.App) App.onWin(winner);
       renderTurnResult(def);
