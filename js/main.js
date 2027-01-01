@@ -145,6 +145,31 @@ window.App = (function () {
   function markChip(id) { GamesEngine.markChip(id); }
   function disableChip(id) { GamesEngine.disableChip(id); }
 
+  /* ---------- حفظ المحادثة على الجهاز ---------- */
+  function histKey(code) { return 'hd_hist_' + String(code || '').toUpperCase(); }
+
+  function saveMsg(rec) {
+    if (!Net.code) return;
+    try {
+      var k = histKey(Net.code);
+      var arr = JSON.parse(localStorage.getItem(k) || '[]');
+      arr.push(rec);
+      if (arr.length > 120) arr = arr.slice(-120);
+      localStorage.setItem(k, JSON.stringify(arr));
+    } catch (e) {}
+  }
+
+  function restoreHistory(code) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(histKey(code)) || '[]');
+      if (!arr.length) return;
+      Chat.system('رجّعت آخر ' + arr.length + ' رسالة من المحادثة');
+      arr.forEach(function (r) {
+        Chat.add(r.text, r.who, r.ts, r.id, r.reply || null);
+      });
+    } catch (e) {}
+  }
+
   /* ---------- الصور ---------- */
   var imgBuf = {};
 
@@ -210,6 +235,7 @@ window.App = (function () {
     if (rep) payload.reply = { id: rep.id, text: rep.text, who: rep.who === 'mine' ? 'mine' : 'theirs' };
     Chat.add(text, 'mine', ts, id, payload.reply);
     Net.send(payload);
+    saveMsg({ id: id, text: text, who: 'mine', ts: ts, reply: payload.reply || null });
     Chat.clearReply();
   }
 
@@ -221,11 +247,13 @@ window.App = (function () {
     if (!msg || !msg.t) return;
     switch (msg.t) {
       case 'chat':
-        Chat.add(msg.text, 'theirs', msg.ts, msg.id, msg.reply ? {
+        var rep = msg.reply ? {
           id: msg.reply.id,
           text: msg.reply.text,
           who: msg.reply.who === 'mine' ? 'mine' : 'theirs'
-        } : null);
+        } : null;
+        Chat.add(msg.text, 'theirs', msg.ts, msg.id, rep);
+        saveMsg({ id: msg.id, text: msg.text, who: 'theirs', ts: msg.ts, reply: rep });
         Chat.setTyping(false);
         break;
       case 'react':
@@ -266,10 +294,11 @@ window.App = (function () {
     Chat.clear();
     if (role === 'host') {
       Chat.system('الغرفة اتفتحت. ابعت الكود <b>' + code + '</b> أو اللينك لصاحبك.');
-      Chat.system('الكلام بيتبعت مباشرة بين الجهازين ومش بيتخزن في أي مكان.');
+      Chat.system('الكلام بيتبعت مباشرة بين الجهازين، والنسخة اللي على جهازك بس هي اللي محفوظة.');
     } else {
       Chat.system('دخلت الغرفة <b>' + code + '</b>.');
     }
+    restoreHistory(code);
   }
 
   function share() {
@@ -317,15 +346,26 @@ window.App = (function () {
     Net.on('open', function () {
       Chat.system('اتصلتوا ✓ ابدأ اتكلم أو العب');
       Chat.setTyping(false);
+      if (hadDrop) {
+        hadDrop = false;
+        Chat.system('رجعتوا للاتصال ✓');
+        Chat.toast('الاتصال رجع');
+      }
       if (pendingInvite) {
         var g = pendingInvite; pendingInvite = null;
         Net.send({ t: 'invite', game: g });
       }
     });
+    var hadDrop = false;
     Net.on('close', function () {
-      Chat.system('انقطع الاتصال بالطرف التاني');
+      hadDrop = true;
+      Chat.system('انقطع الاتصال — بنحاول نرجع تلقائي…');
     });
     Net.on('message', receive);
+    Net.on('promoted', function () {
+      Chat.system('الطرف التاني خرج — الغرفة شغالة عندك. لو رجع بنفس الكود هيدخل عادي.');
+      Chat.toast('انت بقيت صاحب الغرفة');
+    });
     Net.on('error', function (e) {
       if (!Net.connected) { Chat.toast(e.message); showLandingError(e.message); }
     });
@@ -400,6 +440,23 @@ window.App = (function () {
     });
     var params = new URLSearchParams(location.search);
     var room = params.get('room');
+    if (!room) {
+      var saved = null;
+      try { saved = localStorage.getItem('hd_room'); } catch (e) {}
+      var savedRole = null;
+      try { savedRole = localStorage.getItem('hd_role'); } catch (e) {}
+      if (saved && /^[A-Z0-9]{4,6}$/.test(saved)) {
+        $('join-code').value = saved;
+        if (savedRole === 'guest') {
+          Net.join(saved);
+          enterRoom('guest', saved);
+        } else {
+          Net.host(saved);
+          enterRoom('host', saved);
+        }
+        return;
+      }
+    }
     if (room) {
       $('join-code').value = room.toUpperCase();
       Net.join(room);
