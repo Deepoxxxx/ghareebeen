@@ -104,6 +104,7 @@ window.Net = (function () {
     killPeer();
     role = 'host';
     var restore = !!preferred;
+    var restoreTries = 0;
     code = (preferred || randomCode(5)).toUpperCase();
     try { localStorage.setItem('hd_room', code); localStorage.setItem('hd_role', 'host'); } catch (e) {}
     try { history.replaceState(null, '', location.pathname + '?room=' + code); } catch (e) {}
@@ -126,6 +127,12 @@ window.Net = (function () {
         var t = err && err.type;
         if (t === 'unavailable-id') {
           if (restore) {
+            restoreTries++;
+            if (restoreTries <= 5) {
+              killPeer();
+              setTimeout(function () { if (!destroyed && !connected) attempt(); }, 4000 * restoreTries);
+              return;
+            }
             killPeer();
             startGuest(code);
             return;
