@@ -17,6 +17,11 @@
     "bounce-shot.js",
     "find-pairs.js",
     "seabattle.js",
-    "number-hunt.js"
+    "number-hunt.js",
+    "thisorthat.js",
+    "wouldyourather.js",
+    "twotruths.js",
+    "twentyquestions.js",
+    "emojistory.js"
   ]
 }
