@@ -238,7 +238,16 @@ window.Net = (function () {
         if (conn && conn !== c) { try { conn.close(); } catch (e) {} }
         wire(c);
       });
-      peer.on('error', function () { scheduleRetry(); });
+      peer.on('error', function (ev) {
+        hostFails++;
+        if (hostFails >= 2) {
+          hostFails = 0;
+          killPeer();
+          startGuest(code);
+          return;
+        }
+        scheduleRetry();
+      });
       peer.on('disconnected', function () { if (!destroyed) { try { peer.reconnect(); } catch (e) {} } });
     } catch (e) { scheduleRetry(); }
   }
@@ -265,6 +274,8 @@ window.Net = (function () {
     } catch (e) { scheduleRetry(); }
   }
 
+  var hostFails = 0;
+
   function rehost() {
     if (destroyed) return;
     status('connecting', 'بنحاول نرجع للغرفة…');
@@ -280,7 +291,16 @@ window.Net = (function () {
         if (conn && conn !== c) { try { conn.close(); } catch (e) {} }
         wire(c);
       });
-      peer.on('error', function () { scheduleRetry(); });
+      peer.on('error', function (ev) {
+        hostFails++;
+        if (hostFails >= 2) {
+          hostFails = 0;
+          killPeer();
+          startGuest(code);
+          return;
+        }
+        scheduleRetry();
+      });
       peer.on('disconnected', function () { if (!destroyed) { try { peer.reconnect(); } catch (e) {} } });
     } catch (e) { scheduleRetry(); }
   }
