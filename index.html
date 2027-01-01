@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#08080d">
+<title>غريبين — شات وألعاب بين اتنين</title>
+<meta name="description" content="شات مجهول بين شخصين مع ألعاب تتلعب سوا. من غير حساب ومن غير تخزين.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+</head>
+<body>
+
+<div class="bg-glow" aria-hidden="true"></div>
+
+<!-- ============ الشاشة الأولى ============ -->
+<section id="screen-landing" class="screen is-active">
+  <div class="landing">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><circle cx="17" cy="20" r="9" fill="url(#g1)"/><circle cx="32" cy="30" r="8" fill="url(#g2)"/><defs><linearGradient id="g1" x1="8" y1="11" x2="26" y2="29"><stop stop-color="#8b5cff"/><stop offset="1" stop-color="#4f7cff"/></linearGradient><linearGradient id="g2" x1="24" y1="22" x2="40" y2="38"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs></svg>
+      </span>
+      <span class="brand-name">غريبين</span>
+    </div>
+
+    <h1 class="hero-title">اتنين غرباء.<br><span class="grad">شات واحد.</span></h1>
+    <p class="hero-sub">اعمل غرفة وابعت الكود لصاحبك. اتكلموا والعبوا ٨ ألعاب جوه الشات. من غير حساب، ومن غير ما حد يخزن كلامكم.</p>
+
+    <div class="landing-actions">
+      <button id="btn-create" class="btn btn-primary btn-lg">
+        <span>اعمل غرفة جديدة</span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+
+      <div class="or"><span>أو ادخل بكود</span></div>
+
+      <form id="join-form" class="join-row" autocomplete="off">
+        <input id="join-code" class="code-input" inputmode="latin" maxlength="6" placeholder="ABC123" aria-label="كود الغرفة" spellcheck="false">
+        <button type="submit" class="btn btn-ghost">دخول</button>
+      </form>
+      <p id="landing-error" class="error" hidden></p>
+    </div>
+
+    <ul class="facts">
+      <li><b>مفيش تسجيل</b><span>ولا اسم ولا بروفايل</span></li>
+      <li><b>مفيش تخزين</b><span>الكلام بيتبعت مباشرة</span></li>
+      <li><b>٨ ألعاب</b><span>٤ سوا و٤ فردية</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ غرفة الشات ============ -->
+<section id="screen-room" class="screen">
+  <header class="topbar">
+    <button class="icon-btn" id="btn-exit" title="خروج من الغرفة" aria-label="خروج">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <div class="room-id">
+      <span class="room-id-label">غرفة</span>
+      <b id="room-code-label">-----</b>
+      <button id="btn-share" class="mini-btn" title="انسخ لينك الغرفة">لينك</button>
+    </div>
+    <div class="status" id="status" data-state="connecting">
+      <i class="dot"></i><span id="status-text">بيتصل…</span>
+    </div>
+  </header>
+
+  <div class="scoreline">
+    <div class="side you">
+      <span class="side-label">انت</span>
+      <span class="side-val" id="score-you">0</span>
+    </div>
+    <div class="side-mid"><span>فوز</span></div>
+    <div class="side them">
+      <span class="side-val" id="score-them">0</span>
+      <span class="side-label">هو</span>
+    </div>
+  </div>
+
+  <main class="stage">
+    <div class="view is-active" id="view-chat">
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="typing" id="typing" hidden><span class="typing-dots"><i></i><i></i><i></i></span> بيكتب…</div>
+      <form class="composer" id="composer" autocomplete="off">
+        <input id="msg-input" type="text" placeholder="اكتب رسالة…" maxlength="500" aria-label="رسالة" enterkeyhint="send">
+        <button type="submit" class="send-btn" aria-label="إرسال">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12L4 20l3-8-3-8z"/></svg>
+        </button>
+      </form>
+    </div>
+
+    <div class="view" id="view-game" hidden>
+      <div class="game-head">
+        <button id="btn-back" class="mini-btn">‹ الشات</button>
+        <b id="game-title">لعبة</b>
+        <span id="game-sub" class="game-sub"></span>
+      </div>
+      <div class="game-body" id="game-body"></div>
+    </div>
+  </main>
+
+  <nav class="games" id="games" aria-label="الألعاب"></nav>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/net.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
