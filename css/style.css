@@ -23,11 +23,68 @@ body{
 button,input{font-family:inherit;font-size:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer}
 input{outline:none}
-.bg-glow{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:
-    radial-gradient(60% 45% at 85% 0%,rgba(139,92,255,.28),transparent 70%),
-    radial-gradient(55% 40% at 10% 8%,rgba(34,211,238,.16),transparent 70%),
-    radial-gradient(70% 50% at 50% 110%,rgba(79,124,255,.18),transparent 70%);
+/* ===== أنيميشن هالة أعلى الشاشة — نسخة العوم (معاينة، لسه مش مرفوع) =====
+   بيستبدل بلوك .bg-glow القديم في css/style.css
+
+   القديم:
+   .bg-glow{position:fixed;inset:0;z-index:0;pointer-events:none;
+     background:
+       radial-gradient(60% 45% at 85% 0%,rgba(139,92,255,.28),transparent 70%),
+       radial-gradient(55% 40% at 10% 8%,rgba(34,211,238,.16),transparent 70%),
+       radial-gradient(70% 50% at 50% 110%,rgba(79,124,255,.18),transparent 70%);
+   }
+*/
+
+.bg-glow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:radial-gradient(70% 50% at 50% 110%,rgba(79,124,255,.18),transparent 70%);
+}
+/* هالة أعلى الشاشة: بتعوم/تسبح في الكادر — transform + opacity بس (من غير repaint) */
+.bg-glow::before,.bg-glow::after{
+  content:"";position:absolute;left:-25%;width:150%;top:-20%;height:70%;
+  pointer-events:none;will-change:transform,opacity;transform:translate3d(0,0,0);
+}
+.bg-glow::before{
+  background:radial-gradient(34% 46% at 64% 34%,
+    rgba(139,92,255,.30) 0%, rgba(139,92,255,.26) 22%, rgba(139,92,255,.18) 40%,
+    rgba(139,92,255,.09) 58%, rgba(139,92,255,.03) 76%, rgba(139,92,255,0) 100%);
+  animation:glowFloatA 14s ease-in-out infinite, glowBreathA 4s ease-in-out infinite alternate;
+}
+.bg-glow::after{
+  background:radial-gradient(30% 42% at 30% 42%,
+    rgba(34,211,238,.19) 0%, rgba(34,211,238,.16) 22%, rgba(34,211,238,.11) 40%,
+    rgba(34,211,238,.05) 58%, rgba(34,211,238,.02) 76%, rgba(34,211,238,0) 100%);
+  animation:glowFloatB 16s ease-in-out infinite, glowBreathB 5s ease-in-out infinite alternate;
+}
+@keyframes glowFloatA{
+  0%  {transform:translate3d(0,0,0) scale(1)}
+  15% {transform:translate3d(-10%,-9%,0) scale(1.05)}
+  30% {transform:translate3d(-20%,4%,0) scale(.96)}
+  45% {transform:translate3d(-24%,10%,0) scale(1.03)}
+  60% {transform:translate3d(-14%,2%,0) scale(.95)}
+  75% {transform:translate3d(-4%,-8%,0) scale(1.05)}
+  90% {transform:translate3d(4%,-2%,0) scale(.98)}
+  100%{transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes glowFloatB{
+  0%  {transform:translate3d(0,0,0) scale(1.04)}
+  14% {transform:translate3d(8%,8%,0) scale(.96)}
+  28% {transform:translate3d(18%,2%,0) scale(1.03)}
+  42% {transform:translate3d(26%,-6%,0) scale(.95)}
+  57% {transform:translate3d(16%,-10%,0) scale(1.05)}
+  71% {transform:translate3d(4%,-4%,0) scale(.97)}
+  85% {transform:translate3d(-6%,5%,0) scale(1.02)}
+  100%{transform:translate3d(0,0,0) scale(1.04)}
+}
+@keyframes glowBreathA{
+  from{opacity:.62}
+  to{opacity:.95}
+}
+@keyframes glowBreathB{
+  from{opacity:.5}
+  to{opacity:.9}
+}
+@media (prefers-reduced-motion:reduce){
+  .bg-glow::before,.bg-glow::after{animation:none}
 }
 .screen{position:fixed;inset:0;z-index:1;display:none;flex-direction:column}
 .screen.is-active{display:flex}
