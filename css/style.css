@@ -102,7 +102,7 @@ input{outline:none}
 .side-mid{font-size:10.5px;color:var(--muted-2);letter-spacing:.1em}
 
 .stage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
-.stage.split #view-game{display:flex;flex:none;height:var(--game-h,54%);min-height:150px;max-height:74%;border-bottom:1px solid var(--line);background:rgba(10,10,17,.55)}
+.stage.split #view-game{display:flex;flex:none;height:var(--game-h,62%);min-height:150px;max-height:74%;border-bottom:1px solid var(--line);background:rgba(10,10,17,.55)}
 .stage.split #view-chat{flex:1;min-height:0}
 .splitter{display:none;height:16px;flex:none;align-items:center;justify-content:center;touch-action:none;cursor:row-resize}
 .stage.split .splitter{display:flex}
@@ -386,7 +386,7 @@ input{outline:none}
 /* تناسق اللوحات */
 .board-ttt{width:min(86%,300px);height:min(86vw,300px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;aspect-ratio:auto}
 .cell-ttt{border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:clamp(24px,8vw,38px);font-weight:800;color:var(--txt);min-width:0;min-height:0}
-.board-c4{width:min(94%,360px);gap:5px}
+.board-c4{width:min(88%,330px);gap:5px}
 .col-c4{grid-template-rows:repeat(6,minmax(0,1fr))}
 .cell-c4{min-width:0;min-height:0}
 .game-body{padding:12px 12px calc(12px + var(--safe-b));gap:10px}
