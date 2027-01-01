@@ -260,21 +260,60 @@ window.GamesEngine = (function () {
   }
 
   /* ---------- الشريط ---------- */
+  var ICONS = {
+    ttt: '<path d="M4 4l6 6M10 4l-6 6"/><circle cx="17.5" cy="17" r="3.6"/>',
+    c4: '<circle cx="5" cy="12" r="2.4"/><circle cx="10.3" cy="12" r="2.4"/><circle cx="15.6" cy="12" r="2.4"/><circle cx="20" cy="12" r="2.4"/>',
+    rps: '✊',
+    dots: '<path d="M4 4h.01M12 4h.01M20 4h.01M4 12h.01M12 12h.01M20 12h.01M4 20h.01M12 20h.01M20 20h.01" stroke-width="3.4"/><path d="M4 12h8v8" stroke-width="1.4" opacity=".7"/>',
+    seabattle: '<path d="M3 16.5h18l-3.2 4H6.2z"/><path d="M12 16.5V6.5l6 3.5-6 2.2"/>',
+    thisorthat: '<path d="M4 9h12l-3.2-3.2M20 15H8l3.2 3.2"/>',
+    wouldyourather: '<path d="M12 3.5v17M5 7h14"/><path d="M5 7l-2.6 5.2a2.9 2.9 0 005.2 0z"/><path d="M19 7l-2.6 5.2a2.9 2.9 0 005.2 0z"/>',
+    twotruths: '<path d="M3.5 7h17v5.5a6.5 6.5 0 01-6.5 6.5h-4A6.5 6.5 0 013.5 12.5z"/><circle cx="9" cy="11.5" r="1"/><circle cx="15" cy="11.5" r="1"/>',
+    twentyquestions: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 113.3 2.4c-.8.3-1.4 1.1-1.4 2v.4"/><circle cx="11.6" cy="17.2" r=".9" fill="currentColor" stroke="none"/>',
+    emojistory: '<path d="M4 5.5A2.5 2.5 0 016.5 3H20v15.5H6.5A2.5 2.5 0 004 21z"/><path d="M8.5 8h7.5M8.5 12h7.5"/>',
+    pulse: '<path d="M2 12h3.5l2-6 3.2 12 2.4-8 1.9 4H22"/>',
+    pour: '<path d="M12 3s6 6.3 6 10.2A6 6 0 016 13.2C6 9.3 12 3 12 3z"/>',
+    'dont-spill': '<path d="M6.5 6h11l-1.8 13H8.3z" transform="rotate(-12 12 12)"/><path d="M9 10h6"/>',
+    'quick-draw': '<path d="M13 2.5L4.5 14H11l-1 7.5L19.5 10H13z"/>',
+    'stop-clock': '<circle cx="12" cy="13" r="8"/><path d="M12 9v4.2l3 1.8M9.5 2.5h5"/>',
+    'stop-on-time': '<circle cx="12" cy="12" r="9"/><path d="M8 12.2l2.8 2.8L16.5 9"/>',
+    halves: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18" stroke-dasharray="2 3"/>',
+    'cut-choose': '<path d="M4 19.5h16"/><path d="M4.5 15.5c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2 1.4 2 1.4V19.5h-15z"/><path d="M12 3.5v6"/>',
+    'dodge-line': '<path d="M3 8.5h18M3 15.5h18"/><path d="M14 4.5l-3.5 6 3 2.5-2 6.5"/>',
+    'flash-pattern': '<rect x="3" y="3" width="6.5" height="6.5" rx="1.6"/><rect x="14.5" y="3" width="6.5" height="6.5" rx="1.6"/><rect x="8.8" y="14.5" width="6.5" height="6.5" rx="1.6" fill="currentColor" stroke="none"/>',
+    'bounce-shot': '<circle cx="5.5" cy="17" r="2.6"/><path d="M7.5 15.2l6.5-8 5 4.6"/><ellipse cx="18.5" cy="19.5" rx="3.2" ry="1.3"/>',
+    'find-pairs': '<rect x="3" y="6" width="8" height="12" rx="2"/><rect x="13" y="6" width="8" height="12" rx="2"/>',
+    'number-hunt': '<path d="M8 4l-2 16M18 4l-2 16M4.5 9.5h15M3.8 14.5h15"/>'
+  };
+  var PALETTE = ['#8b5cff', '#22d3ee', '#34d399', '#ffc44d', '#ff5d6c', '#4f7cff', '#f472b6', '#a3e635'];
+  var KIND_AR = { turn: 'سوا', talk: 'كلام', score: 'فردية', race: 'فردية' };
+
+  function iconFor(id) {
+    var ic = ICONS[id] || '<circle cx="12" cy="12" r="8"/><path d="M9 12h6"/>';
+    if (ic.charAt(0) !== '<') return '<span class="ico-emoji">' + ic + '</span>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ic + '</svg>';
+  }
+
   function buildNav(el) {
     navEl = el;
     el.innerHTML = '';
-    games.forEach(function (def) {
+    games.forEach(function (def, i) {
       var b = document.createElement('button');
-      b.className = 'chip';
+      b.className = 'game-row';
       b.dataset.game = def.id;
-      b.innerHTML = '<span>' + def.emoji + '</span>' + def.nameAr;
+      b.setAttribute('role', 'listitem');
+      b.style.setProperty('--c', PALETTE[i % PALETTE.length]);
+      b.innerHTML = '<span class="game-ico">' + iconFor(def.id) + '</span>' +
+                    '<span class="game-name">' + def.nameAr + '</span>' +
+                    '<span class="game-kind">' + (KIND_AR[def.kind] || 'لعبة') + '</span>';
       b.onclick = function () {
         if (!Net.connected) { if (window.Chat) Chat.toast('مستني الطرف التاني يدخل الأول'); return; }
         if (window.App) App.openGame(def.id);
       };
       el.appendChild(b);
     });
-    el.scrollLeft = 0;
+    var cnt = document.getElementById('games-count');
+    if (cnt) cnt.textContent = games.length;
   }
 
   function markChip(id) {

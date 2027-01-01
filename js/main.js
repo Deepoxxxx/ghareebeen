@@ -47,6 +47,25 @@ window.App = (function () {
     screenLanding.classList.remove('is-active');
     screenRoom.classList.add('is-active');
   }
+  function closePanel() {
+    var panel = document.getElementById('games-panel');
+    var dock = document.querySelector('.dock');
+    if (panel) panel.hidden = true;
+    if (dock) dock.classList.remove('open');
+    var t = document.getElementById('games-toggle');
+    if (t) t.setAttribute('aria-expanded', 'false');
+  }
+  function togglePanel() {
+    var panel = document.getElementById('games-panel');
+    var dock = document.querySelector('.dock');
+    if (!panel) return;
+    var open = panel.hidden;
+    panel.hidden = !open;
+    if (dock) dock.classList.toggle('open', open);
+    var t = document.getElementById('games-toggle');
+    if (t) t.setAttribute('aria-expanded', String(open));
+  }
+
   function showChat() {
     viewGame.classList.remove('is-active');
     viewGame.hidden = true;
@@ -68,6 +87,7 @@ window.App = (function () {
   function openGameView(id) { showGameView(id); }
 
   function openGame(id) {
+    closePanel();
     showGameView(id);
     GamesEngine.open(id);
   }
@@ -193,6 +213,8 @@ window.App = (function () {
       location.href = location.pathname;
     };
     $('btn-back').onclick = function () { showChat(); };
+    var tg = $('games-toggle'); if (tg) tg.onclick = togglePanel;
+    var gc = $('games-close'); if (gc) gc.onclick = closePanel;
 
     gamesReady = GamesEngine.loadAll().then(function (n) {
       buildNav();
