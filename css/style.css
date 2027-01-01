@@ -345,3 +345,6 @@ input{outline:none}
 .msg.theirs .msg-emoji{background:rgba(255,255,255,.1)}
 .msg-emoji:active{opacity:1;background:rgba(255,255,255,.26)}
 .msg time{display:none}
+/* سحب للرد */
+.msg{touch-action:pan-y}
+.msg .swipe-ico{position:absolute;inset-inline-start:-28px;top:50%;transform:translateY(-50%);font-size:15px;color:var(--muted);opacity:var(--swipe,0);pointer-events:none;transition:opacity .12s}

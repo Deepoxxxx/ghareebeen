@@ -1,7 +1,7 @@
 /* الشات: رسايل + مؤشر كتابة + رسايل النظام */
 window.Chat = (function () {
   var msgs, typingEl, input, form, toastEl, typingTimer = null, iAmTyping = false;
-  var byId = {}, seq = 0, replyTo = null, menuEl = null, pressTimer = null, lastTapId = null;
+  var byId = {}, seq = 0, replyTo = null, menuEl = null, pressTimer = null, lastTapId = null, press = null;
   var EMOJIS = ['❤️', '😂', '👍', '😮', '😢', '😡'];
 
   function init(opts) {
@@ -69,10 +69,11 @@ window.Chat = (function () {
       if (mb) mb.onclick = function (ev) { ev.stopPropagation(); openMenu(el); };
       var qEl = el.querySelector('.quote');
       if (qEl) qEl.onclick = function () { jumpTo(qEl.dataset.quote); };
+      el.insertAdjacentHTML('beforeend', '<span class="swipe-ico" aria-hidden="true">↩</span>');
       el.addEventListener('pointerdown', onPressStart);
+      el.addEventListener('pointermove', onPressMove);
       el.addEventListener('pointerup', onPressEnd);
       el.addEventListener('pointercancel', onPressEnd);
-      el.addEventListener('pointermove', onPressEnd);
       el.addEventListener('contextmenu', function (e) { e.preventDefault(); openMenu(el); });
     }
     msgs.appendChild(el);
@@ -85,9 +86,39 @@ window.Chat = (function () {
   function onPressStart(e) {
     var el = e.currentTarget;
     clearTimeout(pressTimer);
-    pressTimer = setTimeout(function () { openMenu(el); }, 460);
+    press = { el: el, x: e.clientX, y: e.clientY, dx: 0, active: false };
+    pressTimer = setTimeout(function () {
+      if (press && !press.active) openMenu(el);
+    }, 460);
   }
-  function onPressEnd() { clearTimeout(pressTimer); }
+  function onPressMove(e) {
+    if (!press || press.el !== e.currentTarget) return;
+    var dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (!press.active) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { clearTimeout(pressTimer); press = null; return; }
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        press.active = true;
+        clearTimeout(pressTimer);
+        press.el.style.transition = 'none';
+      } else return;
+    }
+    press.dx = Math.max(-76, Math.min(76, dx));
+    press.el.style.transform = 'translateX(' + press.dx + 'px)';
+    press.el.style.setProperty('--swipe', String(Math.min(1, Math.abs(press.dx) / 52)));
+  }
+  function onPressEnd(e) {
+    clearTimeout(pressTimer);
+    if (!press) return;
+    var el = press.el, d = press.dx, active = press.active;
+    press = null;
+    el.style.transition = 'transform .18s ease';
+    el.style.transform = '';
+    setTimeout(function () { el.style.removeProperty('--swipe'); }, 180);
+    if (active && Math.abs(d) >= 50) {
+      setReply(el.dataset.mid);
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {}
+    }
+  }
 
   function openMenu(el) {
     closeMenu();
@@ -241,5 +272,16 @@ window.Chat = (function () {
 
   function clear() { msgs.innerHTML = ''; byId = {}; clearReply(); showEmpty(); }
 
-  return { init: init, add: add, invite: invite, addImage: addImage, openViewer: openViewer, system: system, react: react, renderReacts: renderReacts, clearReply: clearReply, getReply: getReply, jumpTo: jumpTo, setTyping: setTyping, toast: toast, clear: clear, stopTyping: stopTyping };
+  function replay(list) {
+    clear();
+    var seen = {};
+    (list || []).forEach(function (r) {
+      if (!r) return;
+      if (r.id && seen[r.id]) return;
+      if (r.id) seen[r.id] = 1;
+      add(r.text, r.who, r.ts, r.id, r.reply || null);
+    });
+  }
+
+  return { init: init, add: add, invite: invite, replay: replay, addImage: addImage, openViewer: openViewer, system: system, react: react, renderReacts: renderReacts, clearReply: clearReply, getReply: getReply, jumpTo: jumpTo, setTyping: setTyping, toast: toast, clear: clear, stopTyping: stopTyping };
 })();

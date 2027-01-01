@@ -159,6 +159,27 @@ window.App = (function () {
     } catch (e) {}
   }
 
+  function histLoad() {
+    try { return JSON.parse(localStorage.getItem(histKey(Net.code)) || '[]'); } catch (e) { return []; }
+  }
+  function histSave(list) {
+    try { localStorage.setItem(histKey(Net.code), JSON.stringify(list.slice(-200))); } catch (e) {}
+  }
+  function histMerge(incoming) {
+    var mine = histLoad(), seen = {}, out = [];
+    mine.forEach(function (r) { if (r && r.id && !seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+    (incoming || []).forEach(function (r) {
+      if (!r || !r.id) return;
+      if (!seen[r.id]) { seen[r.id] = 1; out.push({ id: r.id, text: r.text, who: r.who === 'mine' ? 'theirs' : 'mine', ts: r.ts, reply: r.reply || null }); }
+    });
+    var cutoff = Date.now() - 7 * 24 * 3600 * 1000;
+    out = out.filter(function (r) { return !r.ts || r.ts >= cutoff; });
+    out.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    if (out.length > 200) out = out.slice(-200);
+    histSave(out);
+    return out;
+  }
+
   function restoreHistory(code) {
     try {
       var arr = JSON.parse(localStorage.getItem(histKey(code)) || '[]');
@@ -259,6 +280,11 @@ window.App = (function () {
       case 'react':
         Chat.react(msg.id, msg.emoji, 'theirs');
         break;
+      case 'hist':
+        var merged = histMerge(msg.msgs);
+        Chat.replay(merged);
+        Chat.system('اتزامنت المحادثة (' + merged.length + ' رسالة)');
+        break;
       case 'invite':
         onInvite(msg);
         break;
@@ -346,6 +372,10 @@ window.App = (function () {
     Net.on('open', function () {
       Chat.system('اتصلتوا ✓ ابدأ اتكلم أو العب');
       Chat.setTyping(false);
+      try {
+        var hist = histLoad();
+        if (hist.length) Net.send({ t: 'hist', msgs: hist.map(function (r) { return { id: r.id, text: r.text, who: r.who, ts: r.ts, reply: r.reply }; }) });
+      } catch (e) {}
       if (hadDrop) {
         hadDrop = false;
         Chat.system('رجعتوا للاتصال ✓');
