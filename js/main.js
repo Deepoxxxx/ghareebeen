@@ -317,6 +317,19 @@ window.App = (function () {
         e.preventDefault();
       });
     }
+    var imgIn = $('img-input');
+    $('btn-img').onclick = function () { if (!Net.connected) { Chat.toast('مستني الطرف التاني يدخل الأول'); return; } imgIn.click(); };
+    imgIn.onchange = function () {
+      var f = imgIn.files && imgIn.files[0];
+      imgIn.value = '';
+      if (!f) return;
+      if (!/^image\//.test(f.type)) { Chat.toast('اختار صورة'); return; }
+      compress(f).then(function (r) { sendImage(r.data, r.w, r.h); })
+        .catch(function () { Chat.toast('مش عارف أقرا الصورة دي'); });
+    };
+    var vx = $('viewer-x'), vw = $('viewer');
+    if (vx) vx.onclick = function () { vw.hidden = true; };
+    if (vw) vw.onclick = function (e) { if (e.target === vw) vw.hidden = true; };
     var rbc = $('rb-cancel'); if (rbc) rbc.onclick = function () { Chat.clearReply(); };
     var tg = $('games-toggle'); if (tg) tg.onclick = togglePanel;
     var gc = $('games-close'); if (gc) gc.onclick = closePanel;
