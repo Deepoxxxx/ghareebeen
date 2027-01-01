@@ -67,15 +67,21 @@ window.App = (function () {
   }
 
   function showChat() {
-    viewGame.classList.remove('is-active');
-    viewGame.hidden = true;
-    viewChat.classList.add('is-active');
-    viewChat.hidden = false;
+    closeGame();
     inputEl.focus({ preventScroll: true });
   }
+  function closeGame() {
+    var stage = document.querySelector('.stage');
+    if (stage) stage.classList.remove('split');
+    viewGame.hidden = true;
+    viewGame.classList.remove('is-active');
+    GamesEngine.close();
+  }
   function showGameView(id) {
-    viewChat.classList.remove('is-active');
-    viewChat.hidden = true;
+    var stage = document.querySelector('.stage');
+    if (stage) stage.classList.add('split');
+    viewChat.classList.add('is-active');
+    viewChat.hidden = false;
     viewGame.hidden = false;
     viewGame.classList.add('is-active');
     activeGame = id;
@@ -123,18 +129,19 @@ window.App = (function () {
 
   function sendImage(data, w, h) {
     var id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var b64 = String(data).indexOf(',') > -1 ? String(data).split(',')[1] : String(data);
     Chat.addImage(data, 'mine', { w: w, h: h });
-    var CH = 30000, parts = Math.ceil(data.length / CH);
-    Net.send({ t: 'img', a: 'start', id: id, w: w, h: h, n: parts });
+    var CH = 6000, parts = Math.ceil(b64.length / CH);
+    Net.send({ t: 'img', a: 'start', id: id, w: w, h: h, n: parts, mime: 'image/jpeg' });
     for (var i = 0; i < parts; i++) {
-      Net.send({ t: 'img', a: 'part', id: id, i: i, d: data.slice(i * CH, (i + 1) * CH) });
+      Net.send({ t: 'img', a: 'part', id: id, i: i, d: b64.slice(i * CH, (i + 1) * CH) });
     }
     Net.send({ t: 'img', a: 'end', id: id });
   }
 
   function receiveImage(msg) {
     if (msg.a === 'start') {
-      imgBuf[msg.id] = { n: msg.n, parts: new Array(msg.n), w: msg.w, h: msg.h };
+      imgBuf[msg.id] = { n: msg.n, parts: new Array(msg.n), w: msg.w, h: msg.h, mime: msg.mime || 'image/jpeg' };
       return;
     }
     if (msg.a === 'part') {
@@ -148,23 +155,39 @@ window.App = (function () {
       delete imgBuf[msg.id];
       var ok = buf.parts.every(function (p) { return typeof p === 'string'; });
       if (!ok) { Chat.toast('وصلت صورة ناقصة'); return; }
-      Chat.addImage(buf.parts.join(''), 'theirs', { w: buf.w, h: buf.h });
+      Chat.addImage('data:' + buf.mime + ';base64,' + buf.parts.join(''), 'theirs', { w: buf.w, h: buf.h });
     }
   }
 
   /* ---------- الرسايل ---------- */
   function onSendText(text) {
     var ts = Date.now();
-    Chat.add(text, 'mine', ts);
-    Net.send({ t: 'chat', text: text, ts: ts });
+    var id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var rep = Chat.getReply();
+    var payload = { t: 'chat', text: text, ts: ts, id: id };
+    if (rep) payload.reply = { id: rep.id, text: rep.text, who: rep.who === 'mine' ? 'mine' : 'theirs' };
+    Chat.add(text, 'mine', ts, id, payload.reply);
+    Net.send(payload);
+    Chat.clearReply();
+  }
+
+  function onReact(mid, emoji) {
+    Net.send({ t: 'react', id: mid, emoji: emoji });
   }
 
   function receive(msg) {
     if (!msg || !msg.t) return;
     switch (msg.t) {
       case 'chat':
-        Chat.add(msg.text, 'theirs', msg.ts);
+        Chat.add(msg.text, 'theirs', msg.ts, msg.id, msg.reply ? {
+          id: msg.reply.id,
+          text: msg.reply.text,
+          who: msg.reply.who === 'mine' ? 'mine' : 'theirs'
+        } : null);
         Chat.setTyping(false);
+        break;
+      case 'react':
+        Chat.react(msg.id, msg.emoji, 'theirs');
         break;
       case 'typing':
         Chat.setTyping(!!msg.on);
@@ -270,20 +293,31 @@ window.App = (function () {
       Net.leave();
       location.href = location.pathname;
     };
-    $('btn-back').onclick = function () { showChat(); };
-    var imgIn = $('img-input');
-    $('btn-img').onclick = function () { if (!Net.connected) { Chat.toast('مستني الطرف التاني يدخل الأول'); return; } imgIn.click(); };
-    imgIn.onchange = function () {
-      var f = imgIn.files && imgIn.files[0];
-      imgIn.value = '';
-      if (!f) return;
-      if (!/^image\//.test(f.type)) { Chat.toast('اختار صورة'); return; }
-      compress(f).then(function (r) { sendImage(r.data, r.w, r.h); })
-        .catch(function () { Chat.toast('مش عارف أقرا الصورة دي'); });
-    };
-    var vx = $('viewer-x'), vw = $('viewer');
-    if (vx) vx.onclick = function () { vw.hidden = true; };
-    if (vw) vw.onclick = function (e) { if (e.target === vw) vw.hidden = true; };
+    $('btn-back').onclick = function () { closeGame(); };
+    var sp = $('splitter');
+    if (sp) {
+      var stageEl = document.querySelector('.stage');
+      var dragging = false;
+      function onMove(e) {
+        if (!dragging || !stageEl) return;
+        var r = stageEl.getBoundingClientRect();
+        var h = Math.min(Math.max((e.clientY || 0) - r.top, 140), r.height * 0.74);
+        stageEl.style.setProperty('--game-h', Math.round(h) + 'px');
+        e.preventDefault();
+      }
+      function onUp() {
+        dragging = false;
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      }
+      sp.addEventListener('pointerdown', function (e) {
+        dragging = true;
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onUp);
+        e.preventDefault();
+      });
+    }
+    var rbc = $('rb-cancel'); if (rbc) rbc.onclick = function () { Chat.clearReply(); };
     var tg = $('games-toggle'); if (tg) tg.onclick = togglePanel;
     var gc = $('games-close'); if (gc) gc.onclick = closePanel;
 
@@ -313,7 +347,7 @@ window.App = (function () {
   document.addEventListener('DOMContentLoaded', init);
 
   return {
-    onSendText: onSendText, onWin: onWin, setGameTitle: setGameTitle,
+    onSendText: onSendText, onReact: onReact, onWin: onWin, setGameTitle: setGameTitle,
     openGameView: openGameView, openGame: openGame, markChip: markChip, disableChip: disableChip
   };
 })();

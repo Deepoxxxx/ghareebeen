@@ -1,6 +1,8 @@
 /* الشات: رسايل + مؤشر كتابة + رسايل النظام */
 window.Chat = (function () {
   var msgs, typingEl, input, form, toastEl, typingTimer = null, iAmTyping = false;
+  var byId = {}, seq = 0, replyTo = null, menuEl = null, pressTimer = null, lastTapId = null;
+  var EMOJIS = ['❤️', '😂', '👍', '😮', '😢'];
 
   function init(opts) {
     msgs = opts.msgs; typingEl = opts.typing; input = opts.input; form = opts.form; toastEl = opts.toast;
@@ -48,19 +50,121 @@ window.Chat = (function () {
     msgs.appendChild(d);
   }
 
-  function add(text, who, ts) {
+  function add(text, who, ts, id, reply) {
     var em = msgs.querySelector('.empty');
     if (em) em.remove();
     var el = document.createElement('div');
     el.className = 'msg ' + (who || 'theirs');
+    var mid = id || ('m' + (++seq) + Date.now().toString(36));
+    el.dataset.mid = mid;
     if (who === 'sys') {
       el.innerHTML = text;
     } else {
-      el.innerHTML = linkify(text) + '<time>' + clock(ts) + '</time>';
+      var q = '';
+      if (reply && reply.text != null) {
+        q = '<span class="quote" data-quote="' + (reply.id || '') + '"><b>' + (reply.who === 'mine' ? 'انت' : 'هو') + '</b><span>' + esc(reply.text) + '</span></span>';
+      }
+      el.innerHTML = q + '<span class="body">' + linkify(text) + '</span><time>' + clock(ts) + '</time><span class="reacts"></span>';
+      var qEl = el.querySelector('.quote');
+      if (qEl) qEl.onclick = function () { jumpTo(qEl.dataset.quote); };
+      el.addEventListener('pointerdown', onPressStart);
+      el.addEventListener('pointerup', onPressEnd);
+      el.addEventListener('pointercancel', onPressEnd);
+      el.addEventListener('pointermove', onPressEnd);
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); openMenu(el); });
     }
     msgs.appendChild(el);
+    byId[mid] = { el: el, text: text, who: who, ts: ts, reply: reply || null, reacts: {} };
     msgs.scrollTop = msgs.scrollHeight;
     return el;
+  }
+
+  /* ---- ضغط مطوّل ---- */
+  function onPressStart(e) {
+    var el = e.currentTarget;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function () { openMenu(el); }, 460);
+  }
+  function onPressEnd() { clearTimeout(pressTimer); }
+
+  function openMenu(el) {
+    closeMenu();
+    var mid = el.dataset.mid;
+    if (!byId[mid]) return;
+    var r = el.getBoundingClientRect();
+    menuEl = document.createElement('div');
+    menuEl.className = 'msg-menu';
+    EMOJIS.forEach(function (em) {
+      var b = document.createElement('button');
+      b.textContent = em;
+      b.onclick = function () { react(mid, em, 'mine'); closeMenu(); };
+      menuEl.appendChild(b);
+    });
+    var rb = document.createElement('button');
+    rb.className = 'reply-btn';
+    rb.textContent = 'رد';
+    rb.onclick = function () { setReply(mid); closeMenu(); };
+    menuEl.appendChild(rb);
+    document.body.appendChild(menuEl);
+    var mw = menuEl.offsetWidth, mh = menuEl.offsetHeight;
+    var left = Math.min(Math.max(8, r.left + r.width / 2 - mw / 2), window.innerWidth - mw - 8);
+    var top = r.top - mh - 6;
+    if (top < 8) top = r.bottom + 6;
+    menuEl.style.left = left + 'px';
+    menuEl.style.top = top + 'px';
+    setTimeout(function () { document.addEventListener('pointerdown', outside); }, 10);
+  }
+  function outside(e) {
+    if (menuEl && !menuEl.contains(e.target)) closeMenu();
+  }
+  function closeMenu() {
+    document.removeEventListener('pointerdown', outside);
+    if (menuEl) { menuEl.remove(); menuEl = null; }
+  }
+
+  /* ---- رياكت ---- */
+  function react(mid, emoji, side) {
+    var m = byId[mid];
+    if (!m) return;
+    m.reacts[side] = emoji;
+    renderReacts(mid);
+    if (side === 'mine' && window.App) App.onReact(mid, emoji);
+  }
+  function renderReacts(mid) {
+    var m = byId[mid];
+    if (!m) return;
+    var box = m.el.querySelector('.reacts');
+    if (!box) return;
+    var list = [];
+    if (m.reacts.mine) list.push('<i title="انت">' + m.reacts.mine + '</i>');
+    if (m.reacts.theirs) list.push('<i title="هو">' + m.reacts.theirs + '</i>');
+    box.innerHTML = list.join('');
+  }
+
+  /* ---- ريبلاي ---- */
+  function setReply(mid) {
+    var m = byId[mid];
+    if (!m) return;
+    replyTo = { id: mid, text: m.text, who: m.who };
+    var bar = document.getElementById('reply-bar');
+    var t = document.getElementById('rb-text');
+    if (bar && t) { t.textContent = m.text.slice(0, 80); bar.hidden = false; }
+    if (input) input.focus({ preventScroll: true });
+  }
+  function clearReply() {
+    replyTo = null;
+    var bar = document.getElementById('reply-bar');
+    if (bar) bar.hidden = true;
+  }
+  function getReply() { return replyTo; }
+
+  function jumpTo(mid) {
+    var m = byId[mid];
+    if (!m) { toast('الرسالة دي مش موجودة في الشات'); return; }
+    m.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    m.el.classList.remove('flash');
+    void m.el.offsetWidth;
+    m.el.classList.add('flash');
   }
 
   function system(html) { return add(html, 'sys'); }
@@ -116,7 +220,7 @@ window.Chat = (function () {
     }, 2600);
   }
 
-  function clear() { msgs.innerHTML = ''; showEmpty(); }
+  function clear() { msgs.innerHTML = ''; byId = {}; clearReply(); showEmpty(); }
 
-  return { init: init, add: add, addImage: addImage, openViewer: openViewer, system: system, setTyping: setTyping, toast: toast, clear: clear, stopTyping: stopTyping };
+  return { init: init, add: add, addImage: addImage, openViewer: openViewer, system: system, react: react, renderReacts: renderReacts, clearReply: clearReply, getReply: getReply, jumpTo: jumpTo, setTyping: setTyping, toast: toast, clear: clear, stopTyping: stopTyping };
 })();
