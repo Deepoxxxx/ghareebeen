@@ -43,9 +43,28 @@ window.Net = (function () {
     }
   }
 
+  var lastRecv = 0, hbTimer = null;
+
+  function startHeartbeat() {
+    clearInterval(hbTimer);
+    lastRecv = Date.now();
+    hbTimer = setInterval(function () {
+      if (!connected) return;
+      try { conn.send({ t: 'hb' }); } catch (e) {}
+      if (Date.now() - lastRecv > 14000) {
+        connected = false;
+        conn = null;
+        status('offline', 'انقطع — بنحاول نرجع…');
+        fire('close', {});
+        scheduleRetry();
+      }
+    }, 5000);
+  }
+
   function wire(c) {
     conn = c;
     c.on('open', function () {
+      startHeartbeat();
       connected = true;
       guestRetries = 0;
       retryCount = 0;
@@ -55,10 +74,15 @@ window.Net = (function () {
       flush();
     });
     c.on('data', function (d) {
-      if (d && typeof d === 'object') fire('message', d);
+      lastRecv = Date.now();
+      if (d && typeof d === 'object') {
+        if (d.t === 'hb') return;
+        fire('message', d);
+      }
     });
     c.on('close', function () {
       connected = false;
+      if (conn === c) conn = null;
       if (destroyed) return;
       status('offline', 'انقطع — بنحاول نرجع…');
       fire('close', {});
@@ -95,7 +119,7 @@ window.Net = (function () {
         fire('code', { code: code, link: location.origin + location.pathname + '?room=' + code });
       });
       peer.on('connection', function (c) {
-        if (conn && conn.open) { try { c.close(); } catch (e) {} return; }
+        if (conn && conn !== c) { try { conn.close(); } catch (e) {} }
         wire(c);
       });
       peer.on('error', function (err) {
@@ -211,7 +235,7 @@ window.Net = (function () {
         fire('promoted', { code: code });
       });
       peer.on('connection', function (c) {
-        if (conn && conn.open) { try { c.close(); } catch (e) {} return; }
+        if (conn && conn !== c) { try { conn.close(); } catch (e) {} }
         wire(c);
       });
       peer.on('error', function () { scheduleRetry(); });
@@ -253,7 +277,7 @@ window.Net = (function () {
       peer = new Peer(hostId(code), ICE);
       peer.on('open', function () { status('connecting', 'مستني الطرف التاني يرجع…'); });
       peer.on('connection', function (c) {
-        if (conn && conn.open) { try { c.close(); } catch (e) {} return; }
+        if (conn && conn !== c) { try { conn.close(); } catch (e) {} }
         wire(c);
       });
       peer.on('error', function () { scheduleRetry(); });

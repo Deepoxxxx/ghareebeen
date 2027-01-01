@@ -43,7 +43,7 @@ window.GamesEngine = (function () {
   }
 
   function loadAll() {
-    var manifestUrl = 'games/manifest.json';
+    var manifestUrl = 'games/manifest.json?v=2';
     return fetch(manifestUrl, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; })
@@ -52,7 +52,7 @@ window.GamesEngine = (function () {
         if (m) files = Array.isArray(m) ? m : (m.games || FALLBACK);
         files = files.filter(function (f) { return typeof f === 'string'; });
         return files.reduce(function (p, f) {
-          return p.then(function () { return loadScript('games/' + f); });
+          return p.then(function () { return loadScript('games/' + f + '?v=2'); });
         }, Promise.resolve());
       })
       .then(function () {

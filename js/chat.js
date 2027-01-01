@@ -2,7 +2,7 @@
 window.Chat = (function () {
   var msgs, typingEl, input, form, toastEl, typingTimer = null, iAmTyping = false;
   var byId = {}, seq = 0, replyTo = null, menuEl = null, pressTimer = null, lastTapId = null;
-  var EMOJIS = ['❤️', '😂', '👍', '😮', '😢'];
+  var EMOJIS = ['❤️', '😂', '👍', '😮', '😢', '😡'];
 
   function init(opts) {
     msgs = opts.msgs; typingEl = opts.typing; input = opts.input; form = opts.form; toastEl = opts.toast;
@@ -64,7 +64,9 @@ window.Chat = (function () {
       if (reply && reply.text != null) {
         q = '<span class="quote" data-quote="' + (reply.id || '') + '"><b>' + (reply.who === 'mine' ? 'انت' : 'هو') + '</b><span>' + esc(reply.text) + '</span></span>';
       }
-      el.innerHTML = q + '<span class="body">' + linkify(text) + '</span><time>' + clock(ts) + '</time><span class="reacts"></span>';
+      el.innerHTML = q + '<span class="body">' + linkify(text) + '</span><span class="meta"><time>' + clock(ts) + '</time><button type="button" class="msg-emoji" aria-label="رياكت">🙂</button></span><span class="reacts"></span>';
+      var mb = el.querySelector('.msg-emoji');
+      if (mb) mb.onclick = function (ev) { ev.stopPropagation(); openMenu(el); };
       var qEl = el.querySelector('.quote');
       if (qEl) qEl.onclick = function () { jumpTo(qEl.dataset.quote); };
       el.addEventListener('pointerdown', onPressStart);

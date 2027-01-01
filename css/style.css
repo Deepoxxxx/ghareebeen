@@ -338,3 +338,10 @@ input{outline:none}
 
 /* سطر الحقوق */
 .credit{margin:18px 0 4px;text-align:center;font-size:11.5px;color:var(--muted-2);letter-spacing:.2px}
+/* زرار الإيموجي على كل رسالة */
+.msg .meta{display:flex;align-items:center;gap:6px;margin-top:3px}
+.msg .meta time{display:inline;margin:0}
+.msg-emoji{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.14);font-size:11px;line-height:1;display:grid;place-items:center;opacity:.75}
+.msg.theirs .msg-emoji{background:rgba(255,255,255,.1)}
+.msg-emoji:active{opacity:1;background:rgba(255,255,255,.26)}
+.msg time{display:none}
