@@ -317,3 +317,21 @@ input{outline:none}
 .stage.split .board-c4{width:min(94vw,360px)}
 .stage.split .board-dots{width:min(84vw,290px);height:min(84vw,290px)}
 .stage.split .game-body{gap:8px;padding-top:8px}
+/* دعوة لعبة */
+.msg.invite{background:rgba(139,92,255,.1);border:1px solid rgba(139,92,255,.35);border-radius:16px;padding:10px 14px;max-width:88%}
+.inv-title{font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.inv-name{font-size:14.5px;font-weight:700;color:#fff}
+.inv-note{font-size:11.5px;color:var(--muted-2);margin-top:4px}
+.inv-actions{display:flex;gap:8px;margin-top:9px}
+.inv-actions button{flex:1;padding:8px 12px;border-radius:11px;font-size:13px;font-weight:700}
+.inv-yes{background:var(--grad);color:#fff}
+.inv-no{background:var(--card-2);border:1px solid var(--line-2);color:var(--muted)}
+/* شرح اللعبة */
+.game-help{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--muted);background:var(--card);border:1px solid var(--line)}
+.game-help:active{color:#fff;border-color:rgba(139,92,255,.6)}
+.help-btn{width:26px;height:26px;border-radius:50%;font-size:12.5px;font-weight:800;color:var(--muted);background:var(--card);border:1px solid var(--line)}
+.help-sheet{position:fixed;inset:0;z-index:60;background:rgba(4,4,8,.72);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.help-card{width:100%;max-width:420px;background:#111119;border:1px solid var(--line-2);border-radius:18px;padding:14px 16px 18px;box-shadow:0 20px 50px -18px #000;animation:slideUp .16s ease-out}
+.help-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.help-top b{font-size:15px}
+.help-card p{margin:0;font-size:13.5px;line-height:1.85;color:#cfcfe0}

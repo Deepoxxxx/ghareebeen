@@ -85,6 +85,7 @@
       <div class="game-head">
         <button id="btn-back" class="mini-btn" aria-label="اقفل اللعبة">✕</button>
         <b id="game-title">لعبة</b>
+        <button id="game-help" class="help-btn" aria-label="شرح اللعبة">؟</button>
         <span id="game-sub" class="game-sub"></span>
       </div>
       <div class="game-body" id="game-body"></div>
@@ -124,6 +125,12 @@
   </div>
 </section>
 
+<div id="help-sheet" class="help-sheet" hidden>
+  <div class="help-card">
+    <div class="help-top"><b id="help-title">اللعبة</b><button id="help-x" class="mini-btn" aria-label="قفل">✕</button></div>
+    <p id="help-text"></p>
+  </div>
+</div>
 <div id="viewer" class="viewer" hidden><img id="viewer-img" alt=""><button class="viewer-x" id="viewer-x" aria-label="قفل">✕</button></div>
 <div id="toast" class="toast" hidden></div>
 

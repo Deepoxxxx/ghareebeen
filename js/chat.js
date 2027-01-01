@@ -193,6 +193,23 @@ window.Chat = (function () {
     return el;
   }
 
+  function invite(name, mode, onAccept, onDecline) {
+    var em = msgs.querySelector('.empty');
+    if (em) em.remove();
+    var el = document.createElement('div');
+    el.className = 'msg sys invite';
+    el.innerHTML = '<div class="inv-title">🎮 دعوة لعبة</div><div class="inv-name">' + esc(name) + '</div>' +
+      (mode === 'sent' ? '<div class="inv-note">مستني موافقته…</div>' :
+       '<div class="inv-actions"><button class="inv-yes">موافق</button><button class="inv-no">لأ</button></div>');
+    if (mode === 'received') {
+      el.querySelector('.inv-yes').onclick = function () { el.querySelector('.inv-actions').remove(); el.querySelector('.inv-title').textContent = '🎮 ابدأنا'; onAccept && onAccept(); };
+      el.querySelector('.inv-no').onclick = function () { el.querySelector('.inv-actions').remove(); el.querySelector('.inv-title').textContent = '🎮 رفضت الدعوة'; onDecline && onDecline(); };
+    }
+    msgs.appendChild(el);
+    msgs.scrollTop = msgs.scrollHeight;
+    return el;
+  }
+
   function openViewer(src) {
     var v = document.getElementById('viewer');
     var i = document.getElementById('viewer-img');
@@ -222,5 +239,5 @@ window.Chat = (function () {
 
   function clear() { msgs.innerHTML = ''; byId = {}; clearReply(); showEmpty(); }
 
-  return { init: init, add: add, addImage: addImage, openViewer: openViewer, system: system, react: react, renderReacts: renderReacts, clearReply: clearReply, getReply: getReply, jumpTo: jumpTo, setTyping: setTyping, toast: toast, clear: clear, stopTyping: stopTyping };
+  return { init: init, add: add, invite: invite, addImage: addImage, openViewer: openViewer, system: system, react: react, renderReacts: renderReacts, clearReply: clearReply, getReply: getReply, jumpTo: jumpTo, setTyping: setTyping, toast: toast, clear: clear, stopTyping: stopTyping };
 })();

@@ -6,6 +6,7 @@ window.App = (function () {
   var scores = { me: 0, them: 0 };
   var soloScores = {};
   var activeGame = null;
+  var pendingInvite = null;
   var started = false;
   var gamesReady = null;
 
@@ -37,6 +38,19 @@ window.App = (function () {
   }
 
   function setGameTitle(t) { if (gameTitle) gameTitle.textContent = t; }
+
+  function showHelp(id) {
+    var sheet = $('help-sheet');
+    if (!sheet) return;
+    var name = gameName(id);
+    $('help-title').textContent = name;
+    $('help-text').textContent = GamesEngine.helpFor(id);
+    sheet.hidden = false;
+  }
+  function hideHelp() {
+    var sheet = $('help-sheet');
+    if (sheet) sheet.hidden = true;
+  }
 
   /* ---------- الشاشات ---------- */
   function showLanding() {
@@ -92,10 +106,38 @@ window.App = (function () {
 
   function openGameView(id) { showGameView(id); }
 
-  function openGame(id) {
+  function openGameNow(id) {
     closePanel();
     showGameView(id);
     GamesEngine.open(id);
+  }
+
+  function gameName(id) {
+    var l = GamesEngine.list();
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i].nameAr;
+    return 'لعبة';
+  }
+
+  function openGame(id) {
+    closePanel();
+    if (!Net.connected) {
+      pendingInvite = id;
+      Chat.invite(gameName(id), 'sent');
+      Chat.toast('مش متصل — هبعت الدعوة أول ما يدخل');
+      return;
+    }
+    Chat.invite(gameName(id), 'sent');
+    Net.send({ t: 'invite', game: id });
+  }
+
+  function onInvite(msg) {
+    closePanel();
+    Chat.invite(gameName(msg.game), 'received', function () {
+      Net.send({ t: 'invite-ok', game: msg.game });
+      openGameNow(msg.game);
+    }, function () {
+      Net.send({ t: 'invite-no', game: msg.game });
+    });
   }
 
   /* ---------- شريط الألعاب ---------- */
@@ -189,6 +231,16 @@ window.App = (function () {
       case 'react':
         Chat.react(msg.id, msg.emoji, 'theirs');
         break;
+      case 'invite':
+        onInvite(msg);
+        break;
+      case 'invite-ok':
+        Chat.system('اتفقوا على <b>' + gameName(msg.game) + '</b> — اللعبة بتبدأ');
+        openGameNow(msg.game);
+        break;
+      case 'invite-no':
+        Chat.system('الطرف التاني رفض لعبة <b>' + gameName(msg.game) + '</b>');
+        break;
       case 'typing':
         Chat.setTyping(!!msg.on);
         break;
@@ -265,6 +317,10 @@ window.App = (function () {
     Net.on('open', function () {
       Chat.system('اتصلتوا ✓ ابدأ اتكلم أو العب');
       Chat.setTyping(false);
+      if (pendingInvite) {
+        var g = pendingInvite; pendingInvite = null;
+        Net.send({ t: 'invite', game: g });
+      }
     });
     Net.on('close', function () {
       Chat.system('انقطع الاتصال بالطرف التاني');
@@ -330,6 +386,10 @@ window.App = (function () {
     var vx = $('viewer-x'), vw = $('viewer');
     if (vx) vx.onclick = function () { vw.hidden = true; };
     if (vw) vw.onclick = function (e) { if (e.target === vw) vw.hidden = true; };
+    var hx = $('help-x'); if (hx) hx.onclick = hideHelp;
+    var hs = $('help-sheet'); if (hs) hs.onclick = function (e) { if (e.target === hs) hideHelp(); };
+    var gh = $('game-help');
+    if (gh) gh.onclick = function () { if (GamesEngine.current()) showHelp(GamesEngine.current()); };
     var rbc = $('rb-cancel'); if (rbc) rbc.onclick = function () { Chat.clearReply(); };
     var tg = $('games-toggle'); if (tg) tg.onclick = togglePanel;
     var gc = $('games-close'); if (gc) gc.onclick = closePanel;
@@ -361,6 +421,6 @@ window.App = (function () {
 
   return {
     onSendText: onSendText, onReact: onReact, onWin: onWin, setGameTitle: setGameTitle,
-    openGameView: openGameView, openGame: openGame, markChip: markChip, disableChip: disableChip
+    openGameView: openGameView, openGame: openGame, showHelp: showHelp, markChip: markChip, disableChip: disableChip
   };
 })();
