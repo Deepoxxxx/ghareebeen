@@ -65,6 +65,38 @@ window.Chat = (function () {
 
   function system(html) { return add(html, 'sys'); }
 
+  function addImage(src, who, meta) {
+    var em = msgs.querySelector('.empty');
+    if (em) em.remove();
+    var el = document.createElement('div');
+    el.className = 'msg img-msg ' + (who || 'theirs');
+    var img = document.createElement('img');
+    img.className = 'bubble-img';
+    img.src = src;
+    img.alt = 'صورة';
+    if (meta && meta.w && meta.h) {
+      var ratio = meta.h / meta.w;
+      img.style.aspectRatio = meta.w + ' / ' + meta.h;
+    }
+    img.onclick = function () { openViewer(src); };
+    el.appendChild(img);
+    var cap = document.createElement('span');
+    cap.className = 'img-cap';
+    cap.textContent = clock();
+    el.appendChild(cap);
+    msgs.appendChild(el);
+    msgs.scrollTop = msgs.scrollHeight;
+    return el;
+  }
+
+  function openViewer(src) {
+    var v = document.getElementById('viewer');
+    var i = document.getElementById('viewer-img');
+    if (!v || !i) return;
+    i.src = src;
+    v.hidden = false;
+  }
+
   function setTyping(on) {
     if (!typingEl) return;
     typingEl.hidden = !on;
@@ -86,5 +118,5 @@ window.Chat = (function () {
 
   function clear() { msgs.innerHTML = ''; showEmpty(); }
 
-  return { init: init, add: add, system: system, setTyping: setTyping, toast: toast, clear: clear, stopTyping: stopTyping };
+  return { init: init, add: add, addImage: addImage, openViewer: openViewer, system: system, setTyping: setTyping, toast: toast, clear: clear, stopTyping: stopTyping };
 })();

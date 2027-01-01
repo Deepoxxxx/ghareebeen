@@ -97,6 +97,61 @@ window.App = (function () {
   function markChip(id) { GamesEngine.markChip(id); }
   function disableChip(id) { GamesEngine.disableChip(id); }
 
+  /* ---------- الصور ---------- */
+  var imgBuf = {};
+
+  function compress(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var max = 1000, w = img.width, h = img.height;
+        if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
+        else if (h >= w && h > max) { w = Math.round(w * max / h); h = max; }
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        var q = 0.72, data = c.toDataURL('image/jpeg', q);
+        while (data.length > 190000 && q > 0.35) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
+        URL.revokeObjectURL(url);
+        resolve({ data: data, w: w, h: h });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+      img.src = url;
+    });
+  }
+
+  function sendImage(data, w, h) {
+    var id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    Chat.addImage(data, 'mine', { w: w, h: h });
+    var CH = 30000, parts = Math.ceil(data.length / CH);
+    Net.send({ t: 'img', a: 'start', id: id, w: w, h: h, n: parts });
+    for (var i = 0; i < parts; i++) {
+      Net.send({ t: 'img', a: 'part', id: id, i: i, d: data.slice(i * CH, (i + 1) * CH) });
+    }
+    Net.send({ t: 'img', a: 'end', id: id });
+  }
+
+  function receiveImage(msg) {
+    if (msg.a === 'start') {
+      imgBuf[msg.id] = { n: msg.n, parts: new Array(msg.n), w: msg.w, h: msg.h };
+      return;
+    }
+    if (msg.a === 'part') {
+      var b = imgBuf[msg.id];
+      if (b) b.parts[msg.i] = msg.d;
+      return;
+    }
+    if (msg.a === 'end') {
+      var buf = imgBuf[msg.id];
+      if (!buf) return;
+      delete imgBuf[msg.id];
+      var ok = buf.parts.every(function (p) { return typeof p === 'string'; });
+      if (!ok) { Chat.toast('وصلت صورة ناقصة'); return; }
+      Chat.addImage(buf.parts.join(''), 'theirs', { w: buf.w, h: buf.h });
+    }
+  }
+
   /* ---------- الرسايل ---------- */
   function onSendText(text) {
     var ts = Date.now();
@@ -116,6 +171,9 @@ window.App = (function () {
         break;
       case 'gm':
         GamesEngine.receive(msg);
+        break;
+      case 'img':
+        receiveImage(msg);
         break;
       case 'bye':
         Chat.system('الطرف التاني خرج من الغرفة');
@@ -213,6 +271,19 @@ window.App = (function () {
       location.href = location.pathname;
     };
     $('btn-back').onclick = function () { showChat(); };
+    var imgIn = $('img-input');
+    $('btn-img').onclick = function () { if (!Net.connected) { Chat.toast('مستني الطرف التاني يدخل الأول'); return; } imgIn.click(); };
+    imgIn.onchange = function () {
+      var f = imgIn.files && imgIn.files[0];
+      imgIn.value = '';
+      if (!f) return;
+      if (!/^image\//.test(f.type)) { Chat.toast('اختار صورة'); return; }
+      compress(f).then(function (r) { sendImage(r.data, r.w, r.h); })
+        .catch(function () { Chat.toast('مش عارف أقرا الصورة دي'); });
+    };
+    var vx = $('viewer-x'), vw = $('viewer');
+    if (vx) vx.onclick = function () { vw.hidden = true; };
+    if (vw) vw.onclick = function (e) { if (e.target === vw) vw.hidden = true; };
     var tg = $('games-toggle'); if (tg) tg.onclick = togglePanel;
     var gc = $('games-close'); if (gc) gc.onclick = closePanel;
 
