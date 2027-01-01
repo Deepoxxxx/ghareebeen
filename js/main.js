@@ -111,10 +111,7 @@ window.App = (function () {
     closePanel();
     showGameView(id);
     if (bot || botMode.on) {
-      if (GamesEngine.openBot && HD_BOT.supported.indexOf(id) > -1) { GamesEngine.openBot(id, botMode.level); return; }
-      if (HD_BOT.scoreFor && !GamesEngine.list().some(function (g) { return g.id === id && g.kind === 'talk'; })) {
-        GamesEngine.openBot(id, botMode.level); return;
-      }
+      if (window.HDBot && HDBot.supports(id)) { GamesEngine.openBot(id, botMode.level); return; }
       Chat.toast('اللعبة دي مالهاش بوت — بتتلعب مع حد تاني');
       GamesEngine.open(id);
       return;

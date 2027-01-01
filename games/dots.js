@@ -14,7 +14,7 @@
       var scoreLine = el('div', 'duel-timer', '');
       root.appendChild(grid); root.appendChild(bar); root.appendChild(scoreLine);
 
-      function init() { return { h: new Array(20).fill(0), v: new Array(20).fill(0), b: new Array(16).fill(0), t: 'h', over: false, win: null, sc: { h: 0, g: 0 } }; }
+      function init() { return { h: new Array(20).fill(0), v: new Array(25).fill(0), b: new Array(16).fill(0), t: 'h', over: false, win: null, sc: { h: 0, g: 0 } }; }
 
       function closed(r, c) {
         return s.h[r * 4 + c] && s.h[(r + 1) * 4 + c] && s.v[r * 5 + c] && s.v[r * 5 + c + 1];

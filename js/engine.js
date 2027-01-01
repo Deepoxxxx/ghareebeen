@@ -109,8 +109,15 @@ window.GamesEngine = (function () {
     };
     active = { def: def, api: api, listeners: botState.listeners, cleanup: null, bot: true };
     try {
-      var cleanup = def.mount(containerEl, api);
+      var wrap2 = document.createElement('div');
+      wrap2.className = 'game-scale';
+      var inner2 = document.createElement('div');
+      inner2.className = 'game-scale-in';
+      wrap2.appendChild(inner2);
+      containerEl.appendChild(wrap2);
+      var cleanup = def.mount(inner2, api);
       active.cleanup = typeof cleanup === 'function' ? cleanup : null;
+      fitScale();
     } catch (err) {
       console.error('bot mount failed', err);
       containerEl.innerHTML = '';
@@ -133,16 +140,13 @@ window.GamesEngine = (function () {
     if (p.k === 'state' && p.s && !p.s.over) {
       clearTimeout(botState.timer);
       botState.timer = setTimeout(function () {
-        if (!botState) return;
+        if (!botState || !window.HDBot) return;
         if (p.s.t !== 'g') return;
-        if (id === 'rps') {
-          var pick = HD_BOT.turn('rps', p.s, lvl);
-          if (pick) botDeliver({ k: 'pick', p: pick.p });
-          return;
-        }
-        var m = HD_BOT.turn(id, p.s, lvl);
-        if (m) botDeliver({ k: 'move', m: m });
-      }, 550 + Math.random() * 650);
+        var r = HDBot.move(id, p.s, { level: lvl, player: 'g' });
+        if (!r || !r.ok) return;
+        if (id === 'rps') { botDeliver({ k: 'pick', p: r.move.pick }); return; }
+        botDeliver({ k: 'move', m: r.move });
+      }, 500 + Math.random() * 600);
     }
   }
 
@@ -152,7 +156,10 @@ window.GamesEngine = (function () {
     var def = botState.def;
     var lvl = botState.level;
     if (def.kind === 'score' || def.kind === 'race') {
-      lastResult = { kind: 'score', mine: Number(r.me) || 0, hib: r.higherIsBetter !== false, theirs: HD_BOT.scoreFor(def.id, lvl), awarded: false };
+      var botPlay = (window.HDBot && HDBot.play) ? HDBot.play(def.id, lvl) : null;
+      var botScore = (botPlay && botPlay.ok) ? botPlay.me : ((window.HD_BOT && HD_BOT.scoreFor) ? HD_BOT.scoreFor(def.id, lvl) : 0);
+      var hib = botPlay && botPlay.ok ? botPlay.higherIsBetter !== false : r.higherIsBetter !== false;
+      lastResult = { kind: 'score', mine: Number(r.me) || 0, hib: hib, theirs: botScore, awarded: false };
       renderScoreResult(def);
     } else {
       var w = r.winner;
@@ -186,8 +193,15 @@ window.GamesEngine = (function () {
     var made = makeApi(def);
     active = { def: def, api: made.api, listeners: made.listeners, cleanup: null };
     try {
-      var cleanup = def.mount(containerEl, made.api);
+      var wrap = document.createElement('div');
+      wrap.className = 'game-scale';
+      var inner = document.createElement('div');
+      inner.className = 'game-scale-in';
+      wrap.appendChild(inner);
+      containerEl.appendChild(wrap);
+      var cleanup = def.mount(inner, made.api);
       active.cleanup = typeof cleanup === 'function' ? cleanup : null;
+      fitScale();
     } catch (e) {
       console.error('mount failed for ' + id, e);
       containerEl.innerHTML = '';
@@ -201,6 +215,25 @@ window.GamesEngine = (function () {
       if (window.Chat) Chat.toast('هو فتح ' + def.nameAr);
     } else if (def.kind === 'score') {
       Net.send({ t: 'gm', g: id, p: { __hd: 'open' } });
+    }
+  }
+
+  function fitScale() {
+    if (!containerEl) return;
+    var wrap = containerEl.querySelector('.game-scale');
+    var inner = containerEl.querySelector('.game-scale-in');
+    if (!wrap || !inner) return;
+    inner.style.transform = '';
+    wrap.style.height = '';
+    wrap.style.overflow = '';
+    var avail = containerEl.clientHeight - 6;
+    var h = inner.scrollHeight;
+    if (h > avail + 4) {
+      var k = Math.max(0.72, avail / h);
+      inner.style.transform = 'scale(' + k.toFixed(3) + ')';
+      inner.style.transformOrigin = 'top center';
+      wrap.style.height = Math.round(h * k) + 'px';
+      wrap.style.overflow = 'hidden';
     }
   }
 
@@ -452,7 +485,7 @@ window.GamesEngine = (function () {
   function hasState() { return !!active; }
 
   return {
-    loadAll: loadAll, initUI: initUI, helpFor: helpFor, openBot: openBot, buildNav: buildNav, open: open, close: close,
+    loadAll: loadAll, initUI: initUI, helpFor: helpFor, openBot: openBot, fitScale: fitScale, buildNav: buildNav, open: open, close: close,
     receive: receive, markChip: markChip, disableChip: disableChip, list: list,
     current: current, hasState: hasState, reopen: reopen
   };
