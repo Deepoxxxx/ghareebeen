@@ -311,3 +311,9 @@ input{outline:none}
 .reply-bar .rb-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reply-bar b{color:#cfc6ff;font-size:11px;margin-inline-end:4px}
 .reply-bar button{color:var(--muted);font-size:15px;padding:2px 4px}
+
+/* مقاسات الألعاب جوه الشاشة المقسمة */
+.stage.split .board-ttt{width:min(76vw,260px)}
+.stage.split .board-c4{width:min(94vw,360px)}
+.stage.split .board-dots{width:min(84vw,290px);height:min(84vw,290px)}
+.stage.split .game-body{gap:8px;padding-top:8px}
