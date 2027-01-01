@@ -7,6 +7,7 @@ window.App = (function () {
   var soloScores = {};
   var activeGame = null;
   var pendingInvite = null;
+  var botMode = { on: false, level: 'medium' };
   var started = false;
   var gamesReady = null;
 
@@ -106,9 +107,18 @@ window.App = (function () {
 
   function openGameView(id) { showGameView(id); }
 
-  function openGameNow(id) {
+  function openGameNow(id, bot) {
     closePanel();
     showGameView(id);
+    if (bot || botMode.on) {
+      if (GamesEngine.openBot && HD_BOT.supported.indexOf(id) > -1) { GamesEngine.openBot(id, botMode.level); return; }
+      if (HD_BOT.scoreFor && !GamesEngine.list().some(function (g) { return g.id === id && g.kind === 'talk'; })) {
+        GamesEngine.openBot(id, botMode.level); return;
+      }
+      Chat.toast('اللعبة دي مالهاش بوت — بتتلعب مع حد تاني');
+      GamesEngine.open(id);
+      return;
+    }
     GamesEngine.open(id);
   }
 
@@ -120,6 +130,7 @@ window.App = (function () {
 
   function openGame(id) {
     closePanel();
+    if (botMode.on) { openGameNow(id, true); return; }
     if (!Net.connected) {
       pendingInvite = id;
       Chat.invite(gameName(id), 'sent');
@@ -449,6 +460,37 @@ window.App = (function () {
         e.preventDefault();
       });
     }
+    var EMOJI_LIST = ['😀','😂','🥹','😍','😘','😎','🤔','😅','🙃','😴','😢','😡','🥳','😇','🤯','😱','👍','👎','👏','🙏','💪','🤝','✌️','👌','❤️','🧡','💚','💙','💜','🖤','🔥','✨','🎉','🎮','⚡','🌙','☀️','🍕','☕','🎵','💯','🤍','😮','😳','🤗'];
+    var emojiPanel = $('emoji-panel');
+    var emojiBtn = $('btn-emoji');
+    if (emojiPanel && emojiBtn) {
+      EMOJI_LIST.forEach(function (em) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = em;
+        b.onclick = function () {
+          var inp = $('msg-input');
+          var start = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+          var end = inp.selectionEnd == null ? inp.value.length : inp.selectionEnd;
+          inp.value = inp.value.slice(0, start) + em + inp.value.slice(end);
+          inp.selectionStart = inp.selectionEnd = start + em.length;
+          inp.focus({ preventScroll: true });
+        };
+        emojiPanel.appendChild(b);
+      });
+      emojiBtn.onclick = function (e) {
+        e.stopPropagation();
+        var open = emojiPanel.hidden;
+        emojiPanel.hidden = !open;
+        emojiBtn.classList.toggle('on', open);
+        if (open) { closePanel(); }
+      };
+      document.addEventListener('pointerdown', function (e) {
+        if (!emojiPanel.hidden && !emojiPanel.contains(e.target) && e.target !== emojiBtn && !emojiBtn.contains(e.target)) {
+          emojiPanel.hidden = true; emojiBtn.classList.remove('on');
+        }
+      });
+    }
     var imgIn = $('img-input');
     $('btn-img').onclick = function () { if (!Net.connected) { Chat.toast('مستني الطرف التاني يدخل الأول'); return; } imgIn.click(); };
     imgIn.onchange = function () {
@@ -462,6 +504,28 @@ window.App = (function () {
     var vx = $('viewer-x'), vw = $('viewer');
     if (vx) vx.onclick = function () { vw.hidden = true; };
     if (vw) vw.onclick = function (e) { if (e.target === vw) vw.hidden = true; };
+    var botSheet = $('bot-sheet');
+    var botBtn = $('btn-bot');
+    if (botBtn) botBtn.onclick = function () {
+      try { botMode.level = localStorage.getItem('hd_bot_level') || 'medium'; } catch (e) {}
+      document.querySelectorAll('.bot-levels button').forEach(function (b) {
+        b.classList.toggle('on', b.dataset.level === botMode.level);
+      });
+      botSheet.hidden = false;
+    };
+    var bx = $('bot-x'); if (bx) bx.onclick = function () { botSheet.hidden = true; };
+    if (botSheet) botSheet.onclick = function (e) { if (e.target === botSheet) botSheet.hidden = true; };
+    document.querySelectorAll('.bot-levels button').forEach(function (b) {
+      b.onclick = function () {
+        botMode.level = b.dataset.level; botMode.on = true;
+        try { localStorage.setItem('hd_bot_level', botMode.level); } catch (e) {}
+        document.querySelectorAll('.bot-levels button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        botSheet.hidden = true;
+        Chat.toast('بوت ' + (botMode.level === 'easy' ? 'سهل' : botMode.level === 'hard' ? 'صعب' : 'متوسط') + ' — اختار لعبة');
+      };
+    });
+    var bo = $('bot-off');
+    if (bo) bo.onclick = function () { botMode.on = false; botSheet.hidden = true; Chat.toast('البوت اتقفل'); };
     var hx = $('help-x'); if (hx) hx.onclick = hideHelp;
     var hs = $('help-sheet'); if (hs) hs.onclick = function (e) { if (e.target === hs) hideHelp(); };
     var gh = $('game-help');
@@ -514,6 +578,6 @@ window.App = (function () {
 
   return {
     onSendText: onSendText, onReact: onReact, onWin: onWin, setGameTitle: setGameTitle,
-    openGameView: openGameView, openGame: openGame, showHelp: showHelp, markChip: markChip, disableChip: disableChip
+    openGameView: openGameView, openGame: openGame, isBot: function () { return botMode.on; }, showHelp: showHelp, markChip: markChip, disableChip: disableChip
   };
 })();

@@ -84,6 +84,85 @@ window.GamesEngine = (function () {
     return { api: api, listeners: listeners };
   }
 
+  /* ---------- وضع البوت ---------- */
+  var botState = null;
+
+  function openBot(id, level) {
+    var def = byId(id);
+    if (!def || !containerEl) return;
+    close();
+    lastResult = null;
+    containerEl.innerHTML = '';
+    if (titleEl) titleEl.textContent = def.nameAr;
+    if (statusEl) statusEl.textContent = 'بوت · ' + (level === 'easy' ? 'سهل' : level === 'hard' ? 'صعب' : 'متوسط');
+    if (window.App) App.markChip(id);
+
+    botState = { def: def, level: level, listeners: [], timer: null, done: false };
+    var api = {
+      isHost: true,
+      role: 'host',
+      send: function (p) { botOnSend(p); },
+      onMessage: function (fn) { botState.listeners.push(fn); return function () {}; },
+      end: function (r) { botFinish(r || {}); },
+      setStatus: function (t) { if (statusEl) statusEl.textContent = t || ''; },
+      toast: function (t) { if (window.Chat) Chat.toast(t); }
+    };
+    active = { def: def, api: api, listeners: botState.listeners, cleanup: null, bot: true };
+    try {
+      var cleanup = def.mount(containerEl, api);
+      active.cleanup = typeof cleanup === 'function' ? cleanup : null;
+    } catch (err) {
+      console.error('bot mount failed', err);
+      containerEl.innerHTML = '';
+      containerEl.appendChild(errorBox(def, err));
+      active = null; botState = null;
+      if (window.App) App.disableChip(id);
+    }
+  }
+
+  function botDeliver(p) {
+    if (!botState) return;
+    botState.listeners.slice().forEach(function (fn) {
+      try { fn(p); } catch (e) { console.error(e); }
+    });
+  }
+
+  function botOnSend(p) {
+    if (!botState || !p) return;
+    var id = botState.def.id, lvl = botState.level;
+    if (p.k === 'state' && p.s && !p.s.over) {
+      clearTimeout(botState.timer);
+      botState.timer = setTimeout(function () {
+        if (!botState) return;
+        if (p.s.t !== 'g') return;
+        if (id === 'rps') {
+          var pick = HD_BOT.turn('rps', p.s, lvl);
+          if (pick) botDeliver({ k: 'pick', p: pick.p });
+          return;
+        }
+        var m = HD_BOT.turn(id, p.s, lvl);
+        if (m) botDeliver({ k: 'move', m: m });
+      }, 550 + Math.random() * 650);
+    }
+  }
+
+  function botFinish(r) {
+    if (!botState || botState.done) return;
+    botState.done = true;
+    var def = botState.def;
+    var lvl = botState.level;
+    if (def.kind === 'score' || def.kind === 'race') {
+      lastResult = { kind: 'score', mine: Number(r.me) || 0, hib: r.higherIsBetter !== false, theirs: HD_BOT.scoreFor(def.id, lvl), awarded: false };
+      renderScoreResult(def);
+    } else {
+      var w = r.winner;
+      if (w === 'host') w = 'me';
+      if (w === 'guest') w = 'them';
+      lastResult = { kind: 'turn', winner: (w === 'me' || w === 'them') ? w : 'draw', bot: true };
+      renderTurnResult(def);
+    }
+  }
+
   function deliver(p) {
     if (!active) return;
     active.listeners.slice().forEach(function (fn) {
@@ -133,6 +212,8 @@ window.GamesEngine = (function () {
   }
 
   function close() {
+    if (botState && botState.timer) clearTimeout(botState.timer);
+    botState = null;
     if (!active) return;
     try { if (active.cleanup) active.cleanup(); } catch (e) {}
     active = null;
@@ -338,7 +419,8 @@ window.GamesEngine = (function () {
         if (window.App) App.showHelp(def.id);
       };
       b.onclick = function () {
-        if (!Net.connected) { if (window.Chat) Chat.toast('مستني الطرف التاني يدخل الأول'); return; }
+        var botOn = window.App && App.isBot && App.isBot();
+        if (!Net.connected && !botOn) { if (window.Chat) Chat.toast('مستني الطرف التاني يدخل الأول، أو العب مع بوت'); return; }
         if (window.App) App.openGame(def.id);
       };
       el.appendChild(b);
@@ -370,7 +452,7 @@ window.GamesEngine = (function () {
   function hasState() { return !!active; }
 
   return {
-    loadAll: loadAll, initUI: initUI, helpFor: helpFor, buildNav: buildNav, open: open, close: close,
+    loadAll: loadAll, initUI: initUI, helpFor: helpFor, openBot: openBot, buildNav: buildNav, open: open, close: close,
     receive: receive, markChip: markChip, disableChip: disableChip, list: list,
     current: current, hasState: hasState, reopen: reopen
   };
