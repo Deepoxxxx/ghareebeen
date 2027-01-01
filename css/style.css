@@ -375,3 +375,19 @@ input{outline:none}
 .msg-menu{padding:5px 6px;border-radius:999px;background:rgba(24,24,36,.98);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 34px -12px #000;gap:1px}
 .msg-menu button{font-size:17px;padding:4px 5px;border-radius:50%}
 .msg-menu .reply-btn{font-size:11.5px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.08);margin-inline-start:4px}
+
+/* أيقونة الرياكت بره البابل */
+.msg .meta{display:flex;align-items:center;gap:5px;margin-top:2px}
+.msg-emoji{position:absolute;bottom:2px;width:24px;height:24px;border-radius:50%;background:transparent;color:var(--muted-2);opacity:.8;display:grid;place-items:center;padding:0;z-index:2}
+.msg.mine .msg-emoji{inset-inline-start:-30px}
+.msg.theirs .msg-emoji{inset-inline-end:-30px}
+.msg-emoji:active{opacity:1;background:rgba(255,255,255,.14)}
+
+/* تناسق اللوحات */
+.board-ttt{width:min(86%,300px);height:min(86vw,300px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;aspect-ratio:auto}
+.cell-ttt{border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:clamp(24px,8vw,38px);font-weight:800;color:var(--txt);min-width:0;min-height:0}
+.board-c4{width:min(94%,360px);gap:5px}
+.col-c4{grid-template-rows:repeat(6,minmax(0,1fr))}
+.cell-c4{min-width:0;min-height:0}
+.game-body{padding:12px 12px calc(12px + var(--safe-b));gap:10px}
+.stage.split .board-ttt{width:min(72%,240px);height:min(72vw,240px)}
