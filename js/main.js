@@ -149,10 +149,11 @@ window.App = (function () {
   function histKey(code) { return 'hd_hist_' + String(code || '').toUpperCase(); }
 
   function saveMsg(rec) {
-    if (!Net.code) return;
+    if (!Net.code || !rec || !rec.id) return;
     try {
       var k = histKey(Net.code);
-      var arr = JSON.parse(localStorage.getItem(k) || '[]');
+      var arr = histLoad();
+      for (var i = 0; i < arr.length; i++) if (arr[i].id === rec.id) return;
       arr.push(rec);
       if (arr.length > 120) arr = arr.slice(-120);
       localStorage.setItem(k, JSON.stringify(arr));
@@ -160,7 +161,12 @@ window.App = (function () {
   }
 
   function histLoad() {
-    try { return JSON.parse(localStorage.getItem(histKey(Net.code)) || '[]'); } catch (e) { return []; }
+    try {
+      var a = JSON.parse(localStorage.getItem(histKey(Net.code)) || '[]') || [];
+      var seen = {}, out = [];
+      a.forEach(function (r) { if (r && r.id && !seen[r.id]) { seen[r.id] = 1; out.push(r); } });
+      return out;
+    } catch (e) { return []; }
   }
   function histSave(list) {
     try { localStorage.setItem(histKey(Net.code), JSON.stringify(list.slice(-200))); } catch (e) {}

@@ -56,6 +56,7 @@ window.Chat = (function () {
     var el = document.createElement('div');
     el.className = 'msg ' + (who || 'theirs');
     var mid = id || ('m' + (++seq) + Date.now().toString(36));
+    if (byId[mid]) return byId[mid].el;
     el.dataset.mid = mid;
     if (who === 'sys') {
       el.innerHTML = text;
