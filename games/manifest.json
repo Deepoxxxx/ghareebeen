@@ -1,3 +1,8 @@
 {
-  "games": ["ttt.js", "c4.js", "rps.js", "dots.js", "pulse.js", "pour.js", "quickdraw.js", "stop.js"]
+  "games": [
+    "ttt.js", "c4.js", "rps.js", "dots.js",
+    "pulse.js", "pour.js", "dont-spill.js", "quick-draw.js",
+    "stop-clock.js", "stop-on-time.js", "halves.js", "cut-choose.js",
+    "dodge-line.js", "flash-pattern.js", "bounce-shot.js", "find-pairs.js"
+  ]
 }

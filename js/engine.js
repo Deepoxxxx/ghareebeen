@@ -158,6 +158,17 @@ window.GamesEngine = (function () {
     }
   }
 
+  function fmtVal(v, def) {
+    var scale = typeof def.scale === 'number' ? def.scale : 1;
+    var unit = def.unit || '';
+    var x = v * scale;
+    var out;
+    try {
+      out = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: scale < 1 ? 1 : 0 }).format(x);
+    } catch (e) { out = String(scale < 1 ? x.toFixed(1) : Math.round(x)); }
+    return unit ? out + ' ' + unit : out;
+  }
+
   function scoreResultView(def) {
     var r = lastResult;
     var box = document.createElement('div');
@@ -165,12 +176,12 @@ window.GamesEngine = (function () {
     var head = document.createElement('h3');
     var p = document.createElement('p');
     if (r.theirs == null) {
-      head.textContent = 'نتيجتك: ' + r.mine;
+      head.textContent = 'نتيجتك: ' + fmtVal(r.mine, def);
       p.textContent = 'مستني الطرف التاني يخلص…';
     } else {
       var win = r.mine === r.theirs ? 'draw' : ((r.hib ? r.mine > r.theirs : r.mine < r.theirs) ? 'me' : 'them');
       head.textContent = win === 'me' ? 'كسبت 🎉' : win === 'them' ? 'خسرت' : 'تعادل';
-      p.textContent = 'انت ' + r.mine + ' — هو ' + r.theirs;
+      p.textContent = 'انت ' + fmtVal(r.mine, def) + ' — هو ' + fmtVal(r.theirs, def);
       if (win !== 'draw' && !r.awarded) { r.awarded = true; if (window.App) App.onWin(win); }
     }
     box.appendChild(head); box.appendChild(p);
